@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lenka's Dine — 3D Beach Restaurant Table Booking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="canvas-wrap"></div>
+
+    <!-- Top Navigation HUD -->
+    <header class="hud-top">
+      <div class="brand-lockup" id="btn-entrance" title="Return to entrance">
+        <span class="brand-the">LENKA'S</span>
+        <span class="brand-main">DINE</span>
+      </div>
+
+      <div class="mood-switcher" role="group" aria-label="Lighting mood">
+        <button class="mood-btn" data-mood="day">☀ Day</button>
+        <button class="mood-btn is-active" data-mood="sunset">◐ Sunset</button>
+        <button class="mood-btn" data-mood="night">☾ Night</button>
+      </div>
+
+      <div class="hud-actions">
+        <button class="pill-btn" id="btn-slot">
+          <span class="pill-icon">📅</span>
+          <span id="hud-slot-label">Tue, 1 Dec · 18:30 · 3 guests</span>
+        </button>
+        <button class="pill-btn" id="btn-floor-plan">
+          <span class="pill-icon">🗺</span>
+          <span id="floor-plan-label">Floor plan</span>
+        </button>
+        <button class="pill-btn" id="btn-photo-views">Photo views</button>
+        <button class="icon-btn" id="btn-snapshot" title="Save snapshot">📷</button>
+        <button class="icon-btn" id="btn-audio" title="Toggle ambient audio">🔊</button>
+      </div>
+    </header>
+
+    <!-- Slot Editor Popover -->
+    <div class="popover-panel is-hidden" id="slot-popover">
+      <div class="popover-title">Dining preferences</div>
+      <div class="popover-grid">
+        <label>
+          <span>Date</span>
+          <select id="slot-date">
+            <option value="Tue, 1 Dec">Tue, 1 Dec</option>
+            <option value="Wed, 2 Dec">Wed, 2 Dec</option>
+            <option value="Thu, 3 Dec">Thu, 3 Dec</option>
+            <option value="Fri, 4 Dec">Fri, 4 Dec</option>
+            <option value="Sat, 5 Dec">Sat, 5 Dec</option>
+          </select>
+        </label>
+        <label>
+          <span>Time</span>
+          <select id="slot-time">
+            <option value="13:00">13:00</option>
+            <option value="18:30" selected>18:30</option>
+            <option value="20:00">20:00</option>
+            <option value="21:30">21:30</option>
+          </select>
+        </label>
+        <label>
+          <span>Guests</span>
+          <select id="slot-guests">
+            <option value="1">1 guest</option>
+            <option value="2">2 guests</option>
+            <option value="3" selected>3 guests</option>
+            <option value="4">4 guests</option>
+            <option value="6">6 guests</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <!-- Photo Views Popover -->
+    <div class="popover-panel is-hidden" id="views-popover">
+      <div class="popover-title">Curated viewpoints</div>
+      <div class="views-list" id="views-list"></div>
+    </div>
+
+    <!-- Scroll-in Entrance Cue -->
+    <div class="entrance-cue" id="entrance-cue">
+      <span>Scroll or press W to step inside</span>
+    </div>
+
+    <!-- Floor Plan Overlay -->
+    <aside class="floor-plan-panel is-hidden" id="floor-plan-panel">
+      <div class="fp-eyebrow">FLOOR PLAN</div>
+      <h2 class="fp-heading">Choose your table</h2>
+      <div class="fp-sub" id="fp-sub-slot">Tue, 1 Dec · 18:30 · 3 guests</div>
+      <div class="fp-zones" id="fp-zones"></div>
+      <div class="fp-legend">
+        <span><i class="dot dot-free"></i> Available</span>
+        <span><i class="dot dot-booked"></i> Booked</span>
+        <span><i class="dot dot-small"></i> Too small</span>
+      </div>
+      <button class="fp-back-btn" id="btn-fp-back">← Back to walking</button>
+    </aside>
+
+    <!-- 3D Floor Plan Zone Labels Container -->
+    <div class="fp-markers" id="fp-markers"></div>
+
+    <!-- Hover Tooltip -->
+    <div class="seat-tooltip is-hidden" id="seat-tooltip">
+      <div class="tt-top">
+        <span class="tt-zone" id="tt-zone">OCEAN TERRACE</span>
+        <span class="tt-badge" id="tt-badge">● Available</span>
+      </div>
+      <div class="tt-table" id="tt-table">Table 24</div>
+      <div class="tt-meta" id="tt-meta">4 seats · from ₹6,500</div>
+      <div class="tt-status" id="tt-status">Click to inspect this seat</div>
+    </div>
+
+    <!-- Bottom-left Controls Hint -->
+    <div class="controls-hint" id="controls-hint">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>←</kbd><kbd>→</kbd> turn · <kbd>Shift</kbd> run</div>
+      <div>Drag to look · click the floor to walk · click a chair to sit</div>
+    </div>
+
+    <!-- Bottom Seat Selection Bar -->
+    <div class="seat-bar is-hidden" id="seat-bar">
+      <button class="seat-nav-btn" id="btn-seat-prev" aria-label="Previous table">‹</button>
+      <div class="seat-bar-info">
+        <div class="seat-bar-zone" id="sb-zone">OCEAN TERRACE</div>
+        <div class="seat-bar-title">
+          <span id="sb-table">Table 26</span>
+          <span class="seat-bar-sub" id="sb-seat">· Seat 2</span>
+        </div>
+        <div class="seat-bar-pills">
+          <span class="mini-pill" id="sb-seats">4 seats</span>
+          <span class="mini-pill" id="sb-slot">Tue, 1 Dec · 18:30</span>
+          <span class="mini-pill is-warn is-hidden" id="sb-warn">Seats 2 only</span>
+          <span class="seat-bar-desc" id="sb-desc">Open air, down the steps, beside the pool</span>
+        </div>
+      </div>
+      <div class="seat-bar-price">
+        <div class="price-label">MINIMUM SPEND</div>
+        <div class="price-value" id="sb-price">₹6,500</div>
+      </div>
+      <div class="seat-bar-actions">
+        <button class="btn-secondary" id="btn-stand-up">Stand up</button>
+        <button class="btn-primary" id="btn-reserve-seat">Reserve this seat →</button>
+      </div>
+      <button class="seat-nav-btn" id="btn-seat-next" aria-label="Next table">›</button>
+    </div>
+
+    <!-- Reservation Sheet Modal -->
+    <div class="modal-backdrop is-hidden" id="reservation-modal">
+      <div class="ticket-card" id="ticket-card">
+        <button class="modal-close" id="btn-modal-close" aria-label="Close">✕</button>
+
+        <!-- Left Stub -->
+        <div class="ticket-stub">
+          <div class="brand-lockup brand-lockup-sm">
+            <span class="brand-the">LENKA'S</span>
+            <span class="brand-main">DINE</span>
+          </div>
+          <div class="stub-eyebrow">YOUR TABLE</div>
+          <h2 class="stub-zone" id="res-stub-zone">Ocean Terrace</h2>
+          <p class="stub-desc" id="res-stub-desc">Open air, down the steps, beside the pool</p>
+
+          <div class="stub-stats">
+            <div>
+              <span>TABLE</span>
+              <strong id="res-stub-table">25</strong>
+            </div>
+            <div>
+              <span>SEAT</span>
+              <strong id="res-stub-seat">02</strong>
+            </div>
+            <div>
+              <span>SEATS</span>
+              <strong id="res-stub-seats">04</strong>
+            </div>
+          </div>
+
+          <div class="stub-spend">
+            <span>MINIMUM SPEND</span>
+            <strong id="res-stub-price">₹6,500</strong>
+            <p>Redeemable against food &amp; drinks on the night. Free changes up to 24 hours before.</p>
+          </div>
+        </div>
+
+        <!-- Right Form -->
+        <form class="ticket-form" id="reservation-form">
+          <div class="form-eyebrow">RESERVATION</div>
+          <h2 class="form-heading">Confirm your table</h2>
+
+          <div class="form-row-3">
+            <label class="field-box">
+              <span>DATE</span>
+              <select id="res-date">
+                <option value="Tue, 1 Dec">Tue, 1 Dec</option>
+                <option value="Wed, 2 Dec">Wed, 2 Dec</option>
+                <option value="Thu, 3 Dec">Thu, 3 Dec</option>
+                <option value="Fri, 4 Dec">Fri, 4 Dec</option>
+                <option value="Sat, 5 Dec">Sat, 5 Dec</option>
+              </select>
+            </label>
+            <label class="field-box">
+              <span>TIME</span>
+              <select id="res-time">
+                <option value="13:00">13:00</option>
+                <option value="18:30">18:30</option>
+                <option value="20:00">20:00</option>
+                <option value="21:30">21:30</option>
+              </select>
+            </label>
+            <label class="field-box">
+              <span>GUESTS</span>
+              <select id="res-guests">
+                <option value="1">1 guest</option>
+                <option value="2">2 guests</option>
+                <option value="3">3 guests</option>
+                <option value="4">4 guests</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-row-2">
+            <label class="field-box">
+              <span>Full name</span>
+              <input id="res-name" type="text" placeholder="Your name" required />
+            </label>
+            <label class="field-box">
+              <span>Phone</span>
+              <input id="res-phone" type="tel" placeholder="+91 98765 43210" required />
+            </label>
+          </div>
+
+          <div class="occasion-group">
+            <span class="field-label">OCCASION</span>
+            <div class="occasion-chips" id="occasion-chips">
+              <button type="button" class="chip is-selected" data-occasion="None">None</button>
+              <button type="button" class="chip" data-occasion="Birthday">Birthday</button>
+              <button type="button" class="chip" data-occasion="Anniversary">Anniversary</button>
+              <button type="button" class="chip" data-occasion="Date night">Date night</button>
+              <button type="button" class="chip" data-occasion="Business">Business</button>
+              <button type="button" class="chip" data-occasion="Proposal">Proposal</button>
+            </div>
+          </div>
+
+          <label class="field-box note-box">
+            <input id="res-note" type="text" placeholder="Special requests (optional)" maxlength="120" />
+          </label>
+
+          <div class="form-error is-hidden" id="res-error"></div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" id="btn-res-back">Back</button>
+            <button type="submit" class="btn-gold">Confirm reservation</button>
+          </div>
+        </form>
+
+        <!-- Confirmation View -->
+        <div class="ticket-confirmed is-hidden" id="ticket-confirmed">
+          <div class="confirm-tick">✓</div>
+          <div class="form-eyebrow">BOOKING CONFIRMED</div>
+          <h2 class="form-heading">Your table is waiting</h2>
+          <p class="confirm-summary" id="confirm-summary"></p>
+          <div class="confirm-code" id="confirm-code">LNK-8492</div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" id="btn-add-cal">Add to calendar (.ics)</button>
+            <button type="button" class="btn-gold" id="btn-confirm-done">Back to restaurant</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
