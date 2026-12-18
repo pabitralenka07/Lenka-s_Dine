@@ -2,6 +2,8 @@
   "name": "lenkas-dine-3d-booking",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "author": "Pabitra Lenka",
   "type": "module",
   "scripts": {
     "dev": "vite",
